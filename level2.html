@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>SDGs 性別平權-情境題</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; margin: 0; background: #FFF9C4; overflow: hidden; }
+        header { display: flex; justify-content: space-between; padding: 15px 25px; font-size: 24px; font-weight: bold; background: rgba(255,255,255,0.9); box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; z-index: 10; }
+        
+        #game-container { 
+            position: relative; width: 100vw; height: calc(100vh - 65px); 
+            background: linear-gradient(#BAE6FD, #E0F2FE); 
+        }
+
+        /* 遊樂設施 SVG */
+        #park-svg { position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: 1; }
+
+        /* 花朵樣式 */
+        .flower {
+            position: absolute; width: 60px; height: 60px; cursor: pointer; z-index: 5;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .flower:hover { transform: scale(1.3) rotate(20deg); }
+        .flower.done { filter: grayscale(100%); opacity: 0.5; cursor: default; }
+
+        /* 拖放與結果彈窗通用 */
+        #drop-modal, #final-result {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: white; padding: 25px; border-radius: 20px; box-shadow: 0 0 40px rgba(0,0,0,0.4);
+            z-index: 100; width: 90%; max-width: 600px; text-align: center;
+        }
+
+        .drag-container { display: flex; justify-content: space-around; margin-top: 20px; }
+        .drop-zone {
+            width: 45%; min-height: 180px; padding: 10px; border: 3px dashed #ccc; border-radius: 10px;
+            background: #fdfdfd; display: flex; flex-direction: column; align-items: center;
+        }
+        #zone-equal { border-color: #4CAF50; background: #E8F5E9; }
+        #zone-unequal { border-color: #F44336; background: #FFEBEE; }
+        
+        .drag-item {
+            padding: 12px; margin: 8px; background: #FFF176; border-radius: 8px;
+            cursor: move; box-shadow: 2px 4px 6px rgba(0,0,0,0.1); font-weight: bold; border: 1px solid #FDD835;
+        }
+
+        #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 50; }
+        .btn { padding: 12px 30px; font-size: 18px; cursor: pointer; border: none; border-radius: 50px; margin-top: 20px; color: white; font-weight: bold; }
+        .btn-retry { background: #FF7043; }
+        .btn-next { background: #4FC3F7; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>SDGs 性別平權-情境題</div>
+        <div>答對題數：<span id="score">0</span> / 6</div>
+    </header>
+
+    <div id="game-container">
+        <svg id="park-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+            <path d="M0,450 Q250,350 500,450 T1000,450 L1000,600 L0,600 Z" fill="#9CCC65" />
+            
+            <path d="M600,450 L620,200 Q750,50 850,250 T1100,150" fill="none" stroke="#546E7A" stroke-width="8" />
+            <path d="M600,450 L620,200 Q750,50 850,250 T1100,150" fill="none" stroke="#CFD8DC" stroke-width="4" stroke-dasharray="10,10" />
+
+            <g transform="translate(150, 250)">
+                <line x1="0" y1="0" x2="-40" y2="150" stroke="#795548" stroke-width="6" />
+                <line x1="0" y1="0" x2="40" y2="150" stroke="#795548" stroke-width="6" />
+                <circle cx="0" cy="0" r="80" fill="none" stroke="#EF5350" stroke-width="5" />
+                <circle cx="0" cy="0" r="5" fill="#5D4037" />
+                <rect x="-10" y="-90" width="20" height="20" fill="#FFEB3B" />
+                <rect x="70" y="-10" width="20" height="20" fill="#FFEB3B" />
+                <rect x="-10" y="70" width="20" height="20" fill="#FFEB3B" />
+                <rect x="-90" y="-10" width="20" height="20" fill="#FFEB3B" />
+            </g>
+
+            <g transform="translate(450, 380)">
+                <rect x="-60" y="40" width="120" height="15" rx="5" fill="#BA68C8" />
+                <path d="M-65,40 L0,-20 L65,40 Z" fill="#F06292" />
+                <rect x="-40" y="10" width="5" height="30" fill="#E1BEE7" />
+                <rect x="0" y="10" width="5" height="30" fill="#E1BEE7" />
+                <rect x="40" y="10" width="5" height="30" fill="#E1BEE7" />
+                <text x="-5" y="35" font-size="20">🎠</text>
+            </g>
+
+            <rect x="0" y="480" width="1000" height="120" fill="#8BC34A" />
+        </svg>
+    </div>
+
+    <div id="overlay"></div>
+
+    <div id="drop-modal">
+        <h2 id="modal-title">觀念分類</h2>
+        <p>請將行為拖曳至正確的分類框中：</p>
+        <div id="items-to-drag" style="min-height: 80px; display: flex; justify-content: center; gap: 10px; margin-bottom: 20px;"></div>
+        <div class="drag-container">
+            <div id="zone-equal" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <h3>✅ 性別平等</h3>
+            </div>
+            <div id="zone-unequal" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <h3>❌ 性別不平等</h3>
+            </div>
+        </div>
+        <button class="btn btn-next" id="confirm-btn" style="display:none;" onclick="nextSet()">完成這組</button>
+    </div>
+
+    <div id="final-result">
+        <h1 id="rank-name" style="font-size: 40px; margin-bottom: 10px;"></h1>
+        <p id="rank-desc" style="font-size: 18px; color: #555;"></p>
+        <div id="result-btns"></div>
+    </div>
+
+    <script>
+        const itemPool = [
+            [{ text: "勇敢並非男性的專利", type: "equal" }, { text: "女生不適合讀理工科", type: "unequal" }],
+            [{ text: "溫柔是每個人都能擁有的特質", type: "equal" }, { text: "男主外，女主內", type: "unequal" }],
+            [{ text: "尊重不同性別的職業選擇", type: "equal" }, { text: "女性升遷比男性困難是正常的", type: "unequal" }]
+        ];
+
+        let totalScore = 0;
+        let answeredFlowers = 0;
+        let currentItemsInZone = 0;
+
+        const container = document.getElementById('game-container');
+        const colors = ['#FF8A80', '#FFD180', '#A7FFEB'];
+        
+        for (let i = 0; i < 3; i++) {
+            const flower = document.createElement('div');
+            flower.className = 'flower';
+            flower.innerHTML = `<svg width="60" height="60" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="15" fill="#FFF176"/>
+                <circle cx="50" cy="25" r="20" fill="${colors[i]}"/>
+                <circle cx="50" cy="75" r="20" fill="${colors[i]}"/>
+                <circle cx="25" cy="50" r="20" fill="${colors[i]}"/>
+                <circle cx="75" cy="50" r="20" fill="${colors[i]}"/>
+            </svg>`;
+            flower.style.left = (20 + (i * 30) + Math.random() * 5) + '%';
+            flower.style.top = (70 + Math.random() * 15) + '%';
+            flower.onclick = () => openChallenge(i, flower);
+            container.appendChild(flower);
+        }
+
+        function openChallenge(index, element) {
+            if (element.classList.contains('done')) return;
+            currentItemsInZone = 0;
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('drop-modal').style.display = 'block';
+            document.getElementById('confirm-btn').style.display = 'none';
+            
+            const dragArea = document.getElementById('items-to-drag');
+            dragArea.innerHTML = '';
+            document.getElementById('zone-equal').innerHTML = '<h3>✅ 性別平等</h3>';
+            document.getElementById('zone-unequal').innerHTML = '<h3>❌ 性別不平等</h3>';
+
+            itemPool[index].forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'drag-item';
+                div.innerText = item.text;
+                div.id = `item-${index}-${i}`;
+                div.draggable = true;
+                div.ondragstart = (e) => e.dataTransfer.setData("text", e.target.id);
+                dragArea.appendChild(div);
+            });
+            element.classList.add('done');
+        }
+
+        function allowDrop(ev) { ev.preventDefault(); }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            const draggedElement = document.getElementById(data);
+            const dropZone = ev.currentTarget.closest('.drop-zone');
+            if(!dropZone) return;
+
+            dropZone.appendChild(draggedElement);
+            currentItemsInZone++;
+
+            const [_, fIdx, iIdx] = data.split('-');
+            const itemData = itemPool[fIdx][iIdx];
+            if ((itemData.type === 'equal' && dropZone.id === 'zone-equal') || 
+                (itemData.type === 'unequal' && dropZone.id === 'zone-unequal')) {
+                totalScore++;
+                document.getElementById('score').innerText = totalScore;
+            }
+
+            if (currentItemsInZone === 2) document.getElementById('confirm-btn').style.display = 'inline-block';
+        }
+
+        function nextSet() {
+            document.getElementById('drop-modal').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+            answeredFlowers++;
+            if (answeredFlowers === 3) showFinalResult();
+        }
+
+        function showFinalResult() {
+            document.getElementById('overlay').style.display = 'block';
+            const res = document.getElementById('final-result');
+            const title = document.getElementById('rank-name');
+            const desc = document.getElementById('rank-desc');
+            const btns = document.getElementById('result-btns');
+            res.style.display = 'block';
+            btns.innerHTML = '';
+
+            let rank = "";
+            if (totalScore <= 2) { rank = "再加油"; desc.innerText = "讓我們重新認識性別平權吧！"; }
+            else if (totalScore <= 5) { rank = "進步中"; desc.innerText = "你已經有很棒的平權意識了！"; }
+            else { rank = "平權達人"; desc.innerText = "完美！你是推動平權的小尖兵！"; }
+            
+            title.innerText = rank;
+            if (rank === "平權達人") {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-next';
+                btn.innerText = '下載學習證書';
+                btn.onclick = () => location.href = 'certificate.html';
+                btns.appendChild(btn);
+            } else {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-retry';
+                btn.innerText = '再次挑戰';
+                btn.onclick = () => location.reload();
+                btns.appendChild(btn);
+            }
+        }
+    </script>
+</body>
+</html>

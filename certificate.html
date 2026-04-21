@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>學習證書 - SDGs 性別平權</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background: #f0f0f0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        
+        /* 證書主體 */
+        #certificate {
+            width: 800px; height: 560px; background: white; padding: 40px;
+            border: 15px double #D4AF37; /* 金色雙邊框 */
+            box-shadow: 0 0 20px rgba(0,0,0,0.2);
+            position: relative; text-align: center; box-sizing: border-box;
+            background-image: radial-gradient(#fffaf0 20%, transparent 20%);
+            background-size: 30px 30px;
+        }
+
+        /* 裝飾性角邊 */
+        #certificate::before { content: "★"; position: absolute; top: 10px; left: 10px; color: #D4AF37; font-size: 30px; }
+        #certificate::after { content: "★"; position: absolute; bottom: 10px; right: 10px; color: #D4AF37; font-size: 30px; }
+
+        h1 { color: #5D4037; font-size: 50px; margin-top: 20px; letter-spacing: 5px; }
+        h2 { color: #AFB42B; font-size: 36px; margin: 20px 0; }
+        
+        .content { font-size: 24px; line-height: 1.8; color: #333; margin-top: 30px; }
+        
+        /* 姓名顯示區 */
+        #display-name {
+            display: inline-block; min-width: 200px; border-bottom: 2px solid #333;
+            font-size: 32px; font-weight: bold; color: #1565C0; padding: 0 10px;
+        }
+
+        /* 輸入區域（列印時隱藏） */
+        #input-area { margin-top: 30px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input { font-size: 18px; padding: 10px; width: 200px; border: 2px solid #ccc; border-radius: 5px; text-align: center; }
+        
+        .btn-print {
+            padding: 12px 30px; font-size: 18px; background: #D4AF37; color: white;
+            border: none; border-radius: 5px; cursor: pointer; margin-left: 10px; font-weight: bold;
+        }
+        .btn-print:hover { background: #B8972E; }
+
+        .footer-stamp { position: absolute; bottom: 50px; right: 80px; text-align: center; }
+        .stamp { width: 100px; height: 100px; border: 4px solid #D32F2F; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #D32F2F; font-weight: bold; transform: rotate(-15deg); font-size: 20px; }
+
+        /* 列印設定：隱藏不需要的元素 */
+        @media print {
+            body { background: white; }
+            #input-area, .no-print { display: none !important; }
+            #certificate { box-shadow: none; border: 15px double #D4AF37 !important; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="certificate">
+        <h2>榮譽證書</h2>
+        <h1>SDGs 性別平權小達人</h1>
+        
+        <div class="content">
+            恭喜 <span id="display-name">（請輸入姓名）</span> 同學<br>
+            參加《SDGs 性別平權互動遊戲》挑戰成功。<br>
+            具備優秀的性別平等觀念與包容心，<br>
+            特頒此證，以資鼓勵。
+        </div>
+
+        <div class="footer-stamp">
+            <div class="stamp">平權委員會<br>認證</div>
+            <p style="margin-top: 10px;">2026年 4月 21日</p>
+        </div>
+    </div>
+
+    <div id="input-area">
+        <label for="name-input">請輸入您的姓名：</label>
+        <input type="text" id="name-input" placeholder="例如：王小明" oninput="updateName()">
+        <button class="btn-print" onclick="printCert()">下載 / 列印證書</button>
+    </div>
+
+    <script>
+        // 即時同步姓名到證書上
+        function updateName() {
+            const nameInput = document.getElementById('name-input').value;
+            const displayName = document.getElementById('display-name');
+            displayName.innerText = nameInput || "（請輸入姓名）";
+        }
+
+        // 執行列印
+        function printCert() {
+            const nameInput = document.getElementById('name-input').value;
+            if (!nameInput.trim()) {
+                alert("請先輸入姓名再下載證書唷！");
+                return;
+            }
+            window.print();
+        }
+    </script>
+</body>
+</html>

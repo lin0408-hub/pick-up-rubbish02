@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>SDGs 性別平權</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; margin: 0; background: #e0f7fa; overflow: hidden; }
+        header { display: flex; justify-content: space-between; padding: 15px 25px; font-size: 24px; font-weight: bold; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 10; position: relative; }
+        
+        /* 地圖區域容器 */
+        #game-map { 
+            position: relative; width: 100vw; height: calc(100vh - 65px); overflow: hidden;
+            background: #8BC34A; /* 草地底色 */
+        }
+
+        /* SVG 背景 */
+        #bg-svg {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0; z-index: 1;
+        }
+
+        /* 茅草屋樣式 */
+        .hut {
+            position: absolute; width: 90px; height: 90px; cursor: pointer; z-index: 5;
+            transition: transform 0.2s;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,10 L90,45 L10,45 Z" fill="%23D7CCC8"/><rect x="20" y="45" width="60" height="50" fill="%23A1887F"/><rect x="40" y="65" width="20" height="30" fill="%235D4037"/></svg>') no-repeat center center;
+            background-size: contain;
+        }
+        .hut:hover { transform: scale(1.1); }
+        .hut.completed { opacity: 0.5; cursor: default; }
+
+        /* 彈窗樣式 */
+        #quiz-modal, #result-modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: white; padding: 30px; border-radius: 15px; box-shadow: 0 0 25px rgba(0,0,0,0.4);
+            z-index: 100; max-width: 400px; width: 80%; text-align: center;
+        }
+        .option-btn {
+            display: block; width: 100%; margin: 12px 0; padding: 12px; font-size: 16px;
+            background: #f1f8e9; border: 1px solid #c5e1a5; border-radius: 8px; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .option-btn:hover { background: #dcedc8; }
+        #overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 50; }
+        
+        button.action-btn { padding: 12px 24px; font-size: 18px; cursor: pointer; background: #FF9800; color: white; border: none; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        button.action-btn:hover { background: #F57C00; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>SDGs 性別平權</div>
+        <div>答對題數：<span id="score">0</span> / 10</div>
+    </header>
+
+    <div id="game-map">
+        <svg id="bg-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1000 1000">
+            <path d="M0,400 C150,250 350,350 500,300 C650,250 850,350 1000,300 L1000,1000 L0,1000 Z" fill="#7CB342"/>
+            
+            <path d="M0,800 C100,750 200,850 300,800 C400,750 600,850 800,800 C900,750 1000,800 1000,800 L1000,900 C900,900 800,850 700,900 C500,950 300,850 0,900 Z" fill="#4FC3F7"/>
+
+            <path d="M100,600 L300,550 M300,550 C450,530 550,570 700,550 L900,600 M700,550 L720,400" stroke="#D7CCC8" stroke-width="20" fill="none" stroke-linecap="round"/>
+
+            <g transform="translate(50,450)">
+                <rect x="15" y="40" width="10" height="30" fill="#795548"/>
+                <circle cx="20" cy="25" r="25" fill="#388E3C"/>
+            </g>
+            <g transform="translate(850,380)">
+                <rect x="15" y="40" width="10" height="30" fill="#795548"/>
+                <circle cx="20" cy="25" r="25" fill="#1B5E20"/>
+            </g>
+            <g transform="translate(600,600)">
+                <rect x="10" y="30" width="8" height="20" fill="#795548"/>
+                <circle cx="14" cy="18" r="18" fill="#43A047"/>
+            </g>
+
+            <ellipse cx="200" cy="100" rx="60" ry="25" fill="white" opacity="0.8"/>
+            <ellipse cx="250" cy="120" rx="50" ry="20" fill="white" opacity="0.8"/>
+            <ellipse cx="800" cy="80" rx="80" ry="30" fill="white" opacity="0.8"/>
+        </svg>
+
+        </div>
+
+    <div id="overlay"></div>
+
+    <div id="quiz-modal">
+        <h3 id="question-text">題目載入中...</h3>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="result-modal">
+        <h2 id="result-title">遊戲結束</h2>
+        <p id="result-msg"></p>
+        <div id="result-actions"></div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "SDGs 目標 5 是關於什麼？", a: ["消除飢餓", "性別平權", "氣候行動"], correct: 1 },
+            { q: "同工同酬是指？", a: ["相同工作給予相同報酬", "男生領比較多", "女生領比較多"], correct: 0 },
+            { q: "打破『玻璃天花板』是指？", a: ["修繕房屋", "消除女性在職場晉升的障礙", "節能減碳"], correct: 1 },
+            { q: "家事勞動應該由誰承擔？", a: ["僅限女性", "僅限男性", "家中成員共同承擔"], correct: 2 },
+            { q: "性別平權只跟女性有關嗎？", a: ["是的", "不是，與所有人都有關", "只跟政府有關"], correct: 1 },
+            { q: "育兒津貼應由誰申請？", a: ["僅限母親", "僅限父親", "父母雙方皆可視需求申請"], correct: 2 },
+            { q: "以下何者不是性別偏見？", a: ["男生不准哭", "女生數理比較弱", "尊重每個人的職業選擇"], correct: 2 },
+            { q: "消除對女性一切形式的歧視是？", a: ["SDGs 的子目標", "法律禁止的事", "以上皆是"], correct: 2 },
+            { q: "在教育機會上，應該？", a: ["男先女後", "男女平等", "女先男後"], correct: 1 },
+            { q: "推動性別平權是為了？", a: ["女性霸權", "公平正義與社會發展", "增加稅收"], correct: 1 }
+        ];
+
+        let score = 0;
+        let answeredCount = 0;
+        const map = document.getElementById('game-map');
+        const scoreDisplay = document.getElementById('score');
+
+        // 生成茅草屋
+        // 定義一些相對固定的位置，避免疊加在河流或邊界上
+        const basePositions = [
+            {l: 15, t: 55}, {l: 25, t: 45}, {l: 40, t: 60}, {l: 55, t: 40}, {l: 70, t: 50},
+            {l: 85, t: 65}, {l: 50, t: 75}, {l: 10, t: 35}, {l: 80, t: 45}, {l: 30, t: 65}
+        ];
+
+        basePositions.forEach((pos, index) => {
+            const hut = document.createElement('div');
+            hut.className = 'hut';
+            // 添加一點隨機偏移量，看起來更自然
+            hut.style.left = (pos.l + Math.random() * 5) + '%';
+            hut.style.top = (pos.t + Math.random() * 5) + '%';
+            hut.onclick = () => startQuiz(index, hut);
+            map.appendChild(hut);
+        });
+
+        function startQuiz(index, hutElement) {
+            if (hutElement.classList.contains('completed')) return;
+
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('quiz-modal').style.display = 'block';
+            
+            const q = questions[index];
+            document.getElementById('question-text').innerText = q.q;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            q.a.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(i, q.correct, hutElement);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct, hutElement) {
+            if (selected === correct) {
+                score++;
+                scoreDisplay.innerText = score;
+            }
+            answeredCount++;
+            hutElement.classList.add('completed');
+            closeModal();
+
+            if (answeredCount === 10) {
+                setTimeout(showFinalResult, 500); // 延遲半秒顯示結果
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('quiz-modal').style.display = 'none';
+        }
+
+        function showFinalResult() {
+            document.getElementById('overlay').style.display = 'block';
+            const modal = document.getElementById('result-modal');
+            const msg = document.getElementById('result-msg');
+            const actions = document.getElementById('result-actions');
+            modal.style.display = 'block';
+            
+            actions.innerHTML = '';
+
+            if (score >= 8) {
+                msg.innerText = `恭喜！你答對了 ${score} 題，成功通過第一關！`;
+                const btn = document.createElement('button');
+                btn.className = 'action-btn';
+                btn.innerText = '前往下一關';
+                btn.onclick = () => { location.href = 'level2.html'; };
+                actions.appendChild(btn);
+            } else {
+                msg.innerText = `可惜，你只答對了 ${score} 題。需要 8 題以上才能過關。`;
+                const btn = document.createElement('button');
+                btn.className = 'action-btn';
+                btn.innerText = '重新挑戰';
+                btn.onclick = () => { location.reload(); };
+                actions.appendChild(btn);
+            }
+        }
+    </script>
+</body>
+</html>
